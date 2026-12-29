@@ -9,7 +9,9 @@ numéro sort produisent des revenus, et l'argent gagné sert à acheter de
 nouvelles cartes ou à construire des monuments. Le premier joueur à avoir
 construit tous les monuments requis par l'édition remporte la partie.
 
-![Aperçu du jeu](game.png)
+![La table vue d'au-dessus : la boutique étalée au centre, la ville du joueur
+courant au bord proche, les villes adverses alignées au fond, et une carte
+soulevée du tapis avec sa bulle](docs/plateau.png)
 
 ## Sommaire
 
@@ -33,7 +35,8 @@ construit tous les monuments requis par l'édition remporte la partie.
 - Adversaires contrôlés par l'ordinateur, avec trois profils : agressif, défensif ou aléatoire
 - Boutique paramétrable : nombre de piles visibles limité, ou catalogue complet
 - Pioche mélangée à chaque partie et réapprovisionnement automatique de la boutique
-- Interface graphique Qt6 : plateau, journal de partie, animation des dés et consultation des villes adverses
+- Interface graphique Qt6 : une table ovale vue d'au-dessus, sur laquelle les cartes sont posées à plat — la boutique au centre, sa ville au bord proche, celles des adversaires au fond
+- Le tour se déroule sous les yeux du joueur : chaque carte qui produit son effet se soulève du tapis chez ceux qu'elle concerne, se redresse face à la caméra et annonce ce qu'elle vient de faire
 
 ## Déroulement d'un tour
 
@@ -42,6 +45,59 @@ construit tous les monuments requis par l'édition remporte la partie.
 3. **Revenus**, dans l'ordre des couleurs (voir ci-dessous).
 4. **Phase d'achat** — un bâtiment de la boutique, un monument, ou rien.
 5. **Fin de tour** — le joueur rejoue s'il a fait un double et possède le Parc d'attractions.
+
+Ces cinq temps sont affichés en haut du plateau et se cochent au fur et à
+mesure : on sait toujours où l'on en est. Pendant les temps de revenus, seules
+les cartes que l'étape peut activer restent en pleine couleur ; les autres
+s'estompent. La carte qui se déclenche se relève et s'entoure d'un halo doré
+chez **chacun** des joueurs qu'elle concerne, s'affiche en grand dans le panneau
+de droite, et les pièces traversent le plateau du payeur vers le bénéficiaire.
+
+## L'interface
+
+Il n'y a pas de tableau de bord : il y a **une table**, ovale, posée dans un
+paysage et filmée d'au-dessus. Les cartes y sont couchées à plat, et ce qui est
+loin est plus petit et plus écrasé que ce qui est près — c'est une vraie
+projection, pas un dégradé de tailles. La table déborde du cadre par le bas :
+un ovale se pince à ses deux pointes, et laisser sortir la pointe proche garde
+large la bande où le joueur pose ses propres cartes.
+
+| Où | Quoi |
+|---|---|
+| Au centre de la table | La boutique, de 9 à 39 piles étalées en rangées ; la taille des cartes s'adapte |
+| Au bord proche | La ville complète du joueur dont c'est le tour |
+| Au fond | Les villes des adversaires, côte à côte dans l'ordre du tour, chacune sous sa plaque |
+| Sur les flancs | Les dés et la pioche, posés à plat comme le matériel d'une vraie partie |
+| Hors du tapis | Le rail des cinq temps du tour, le profil de la partie, le journal, et la plaque de chaque joueur — avatar, bourse, monuments |
+
+Chaque ville prend la plus grande carte qui tienne dans la place qu'elle a :
+selon le nombre de joueurs et la taille de sa ville, elle s'étale sur une rangée
+ou deux, et ses cartes se chevauchent en éventail juste ce qu'il faut pour que
+chacune montre encore son numéro d'activation.
+
+Survoler n'importe quelle carte de la table — y compris chez un adversaire — la
+**soulève du tapis** : elle se redresse face à la caméra, rejoint une taille de
+lecture identique quelle que soit sa place, et une bulle apparaît à côté d'elle
+avec ses numéros d'activation, son prix, sa famille et son texte. C'est ce qui
+rend la perspective jouable, et c'est aussi ce que fait une carte qui produit son
+effet pendant la résolution.
+
+La ville concernée par l'étape en cours se **déplie** — ses cartes avancent sur
+la table et grandissent. Un clic sur la plaque d'un joueur épingle sa ville
+ouverte, pour l'examiner pendant que le tour continue : les couleurs seules ne
+suffisent pas à décider, et le détail d'une ville adverse est souvent ce qui
+oriente un achat.
+
+Construire se fait en deux gestes : cliquer la carte, puis le bouton
+**Construire** de sa bulle. Une carte qu'on ne peut pas bâtir dit pourquoi. Un
+établissement hors de portée reste visible mais voilé ; un établissement fermé
+est couché à 90 degrés, comme le prescrit le livret, et continue de compter pour
+les cartes qui dénombrent.
+
+![Un autre moment de la partie : la phase des restaurants, une carte qui produit
+son effet avec sa bulle, et le rail des étapes du tour](docs/tour.png)
+
+![Les deux menus de réglage](docs/menus.png)
 
 ## Éditions et extensions
 
@@ -167,12 +223,27 @@ controleur/      Moteur de jeu et vues associées
   EditionDeJeu/    Composition des éditions et extensions
   Pioche.*         Pile de cartes à distribuer
   Shop.*           Boutique
-  Vue*.cpp         Vues Qt du plateau, de la boutique, de la pioche, des dés
-joueur/          Joueur.* (état d'un joueur) et VueJoueur.* (sa ville)
+  VuePartie.*      Fenêtre de jeu, façade sur la scène
+  VueInfo.*        Journal de la partie
+joueur/          Joueur.* — l'état d'un joueur
+vue/             Le plateau
+  Perspective.*    La table et la caméra : toute la géométrie
+  ScenePlateau.*   Mise en page et déroulement visuel du tour
+  VuePlateau.*     La QGraphicsView qui l'affiche
+  ItemCarte.*      Une carte posée : survol, mise en lumière, voile, jetons
+  ItemBouton.*     Un bouton dessiné dans la scène
+  Decor.*          Ciel, montagnes, tapis, avatars et pièces, dessinés en Qt
+  StyleJeu.*       Habillage des menus et des fenêtres de choix
 exception/       gameExeption.h
 assets/          Images des cartes, des monuments et des dés
-uml-qt.puml      Diagramme de classes du projet
+docs/            Captures d'écran du README
+uml-qt.puml      Diagramme de classes, hérité du projet d'origine
 ```
+
+> Le diagramme `uml-qt.puml` date de la remise initiale et **ne décrit plus le
+> code** : il montre encore `declencher_effet(possesseur, bonus)` et un type de
+> bâtiment porté par une chaîne, remplacés depuis, et ignore le dossier `vue/`.
+> Il est conservé comme trace du projet, pas comme documentation à jour.
 
 ## Auteurs
 

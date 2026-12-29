@@ -1,0 +1,41 @@
+# Écrit par le socle à chaque copie : ne pas le modifier ici, la suivante le
+# remplacerait.
+#
+# Ce dépôt est la copie publique du code d'un projet qui se développe
+# ailleurs. Chaque branche `ci/…` porte un état du code à éprouver ; son
+# verdict et la fin de son journal vont sur une branche `green/…` ou `red/…`,
+# que le projet lit.
+name: Socle
+
+on:
+  push:
+    branches: ["ci/**"]
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  # Le verdict se pousse sur une branche de ce dépôt.
+  contents: write
+
+jobs:
+  socle:
+    name: Socle — étapes de l'adaptateur, auto-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        shell: bash
+        run: python3 .socle/socle public-copy run 2>&1 | tee "$RUNNER_TEMP/socle.log"
+
+      - name: Verdict
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: python3 .socle/socle public-copy report --status "$STATUS"

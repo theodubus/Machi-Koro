@@ -1,0 +1,58 @@
+# Posé par l'installeur du socle (fichier protégé) : ne pas le modifier à la
+# main, relancer l'installeur.
+#
+# Seule la CI est incontournable (principe 3) : elle exécute toutes les
+# capacités de l'adaptateur, tous les contrôles contre la base de la pull
+# request, et l'auto-test du socle par injection de défauts quand le moteur a
+# changé, et sur la branche par défaut.
+#
+# Une branche de travail est jugée par sa pull request, une fois par push : au
+# push, seules la branche par défaut et une étiquette le sont. GitHub n'admet
+# pas d'expression sous `branches` : la branche par défaut y a son nom, que
+# l'installeur remet quand elle en change.
+name: Socle
+
+on:
+  push:
+@@ENVOIS@@  pull_request:
+
+# Un push plus récent annule les exécutions du précédent, sur la même branche
+# ou la même pull request. Sur la branche par défaut, chaque commit a son
+# propre groupe : aucune exécution n'y est annulée, même en attente.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # `mutation.vivante` lit l'état du balayage planifié et sa dernière
+  # exécution.
+  actions: read
+
+jobs:
+  socle:
+    name: Socle — verify, contrôles, auto-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Tout l'historique : les contrôles comparent à la base et vérifient
+          # que chaque commit cité existe.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # La suite du projet (`socle roadmap`) dans le résumé de l'exécution,
+      # lisible sur GitHub sans agent. Elle informe : son échec ne fait pas
+      # échouer la CI.
+      - name: Suite du projet
+        continue-on-error: true
+        run: python3 .socle/socle roadmap --format markdown >> "$GITHUB_STEP_SUMMARY"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .socle/socle ci --base "$BASE"

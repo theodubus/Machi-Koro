@@ -19,7 +19,7 @@ void Stade::declencher_effet(const ContexteDeclenchement& ctx) const{
     // Variables utiles
     const vector<Joueur*> tab_joueurs = Partie::get_instance()->get_tab_joueurs();
     Joueur* j_actuel = tab_joueurs[ctx.possesseur];
-    partie->get_vue_partie()->get_vue_infos()->add_info("Activation de l'effet du Stade du joueur \"" + j_actuel->get_nom() +"\"");
+    partie->get_vue_partie()->get_vue_infos()->add_info("Activation de " + get_nom_affiche() + " chez " + j_actuel->get_nom());
 
     // Pour chaque joueur de la partie
     for (int i = 0; i < tab_joueurs.size(); i++) {
@@ -28,5 +28,5 @@ void Stade::declencher_effet(const ContexteDeclenchement& ctx) const{
             Partie::get_instance()->transfert_argent(i, ctx.possesseur, 2);
         }
     }
-    partie->get_vue_partie()->get_vue_infos()->add_info(j_actuel->get_nom() + " possede maintenant " + std::to_string(j_actuel->get_argent()) + " credits.");
+    partie->get_vue_partie()->get_vue_infos()->add_info(j_actuel->get_nom() + " possede maintenant " + std::to_string(j_actuel->get_argent()) + " piece(s).");
 }

@@ -1,0 +1,110 @@
+# Autonomy policy — changed by the human only.
+#
+# Protected by CODEOWNERS and the protected branch; the PreToolUse hook refuses
+# that the agent writes it; the CI refuses any change without an approved
+# request that cites its new fingerprint (`socle approve --files
+# .socle/policy.toml` for a change made by the human themselves).
+#
+# The eight rules settled by the brief. Those a script can apply are applied
+# here; the others are written in AGENTS.md.
+#   1. Loosening a guardrail         → ratchet of .socle/guardrails.toml
+#   2. Deleting or weakening a test  → check `tests.attendus`
+#   3. Design decision               → ADR; a request if costly to undo
+#   4. Irreversible or external action → [irreversible] below
+#   5. Writing to the memory         → checks `memoire.*`
+#   6. Scope creep                   → backlog
+#   7. Repeated failure              → max_attempts
+#   8. Approval channel              → memory/requests/, the request contract
+
+version = 1
+
+# Rule 7: beyond it, the Stop hook lets the agent conclude by requiring an escalation.
+max_attempts = 3
+
+# Cap on the agent's questions at initialization (7 proposed, to calibrate).
+init_questions_max = 7
+
+[protected]
+# Only the human changes them; the installer lays the hooks, the CI and the engine.
+paths = [
+  ".socle/policy.toml",
+  ".socle/adapter.toml",
+  ".socle/engine.lock",
+  ".socle/engine/**",
+  ".socle/socle",
+  ".socle/git-hooks/**",
+  ".claude/settings.json",
+  ".claude/skills/socle-*/**",
+  ".github/workflows/socle.yml",
+  ".github/workflows/socle-mutation.yml",
+  ".github/CODEOWNERS",
+  "memory/requests/*.answer.toml",
+]
+
+[irreversible]
+# Rule 4: refused by the PreToolUse hook without human approval. The engine
+# judges each shell command itself, split into simple commands (force push or
+# push to the default branch, publication, remote deletion…); `bash` ADDS
+# patterns, applied to each simple command, and removes nothing. `tools`
+# replaces the engine's list of external tools.
+# bash = ['\bterraform\s+apply\b', ...]
+#
+# Uncommented, the line below, the engine's list minus the merge, lets the
+# agent merge its own pull request (the guide, “Merging by the agent”);
+# without it, the merge stays refused. Only the human enables it.
+# tools = ['mcp__github__(delete_file|create_repository|fork_repository|create_release|push_files|create_or_update_file|enable_pr_auto_merge)']
+#
+# The agent deletes its own remote working branches already contained in the
+# default branch or in its pushed working branch, checked on the origin at
+# that very moment (`socle prune-branches`); the others stay the human's.
+# Uncommented, the line below takes this from it: the state then gives every
+# branch to delete to the human.
+# prune_branches = false
+
+[agents]
+# Claude Code is the agent equipped with hooks; the other agents stay covered
+# by the git hooks and the CI.
+claude_code = true
+# An agent commit is recognised by these patterns; the CI requires that it
+# carries the trace of its hooks (`Socle-Hooks:`).
+markers = ['(?im)^co-authored-by:.*\bclaude\b', '(?im)^socle-agent:']
+
+[human]
+# The web address of the repository, for the permalinks given to the human
+# (`socle url`). When absent, it is deduced from the `origin` repository; set
+# it when `origin` is a relay or a local folder.
+# repo_url = "https://github.com/organisation/project"
+# Remote branches never proposed for deletion, even when contained in the
+# default branch (another agent's, for example). A kept branch that the default
+# branch contains still comes back to the human if the project declares
+# third-party paths (`[thirdparty] paths` of the guardrails) and none of its
+# commits touches them: it holds nothing of the third-party tool.
+keep_branches = []
+# The human's name, who signs the answers the agent relays (`--by` by
+# default); the installer takes it from git.
+# name = "First name"
+# The lines an end-of-intervention recap must contain; the Stop hook looks for
+# them in the agent's last message (by default "For you:" and "Next:" in an
+# English memory).
+# [human.recap_markers]
+# "For you:" = '(?im)^[\W_]*for you\s*:'
+# "Next:" = '(?im)^[\W_]*next\s*:'
+
+[unattended]
+# Categories of actions allowed in unattended runs (an open question of the
+# brief): none beyond the ordinary rules.
+allowed = []
+
+# The scheduled handoff (the `socle-handoff` skill): its departure moves back
+# to the week's reset when the week's usage plus the batch's estimated cost
+# passes this ceiling, in %; 75 without this setting. At 100, the week sets no
+# bound: for a human who switches accounts themselves when the quota runs out.
+# The handoff notes the ceiling set.
+# [handoff]
+# week_ceiling = 75
+
+# Language of the memory: the format's keywords, the templates and the
+# engine's messages, "fr" or "en"; reading accepts every language, an existing
+# memory has nothing to rewrite. Without this setting, French.
+# [memory]
+# language = "fr"

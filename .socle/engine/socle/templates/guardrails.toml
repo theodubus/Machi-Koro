@@ -1,0 +1,153 @@
+# Garde-fous — seuils et couverture des contrôles.
+#
+# Un cliquet : durcir est libre (baisser un budget, ajouter une
+# correspondance, un plafond de mutation plus bas) ; tout assouplissement
+# comparé à la base fait échouer la CI tant qu'une demande validée ne cite pas
+# la clé assouplie (politique, point 1).
+
+[memory]
+# Du code a changé et la mémoire non : la fin de tour est refusée.
+require_update_on_code_change = true
+# Chemins de code en plus des `sources` de l'adaptateur.
+code = []
+
+# Plafonds de taille, en octets, par motif de chemin. Chaque couche de mémoire
+# et le fichier d'instructions en ont un. Au-delà, une couche s'archive dans
+# le journal ; le fichier d'instructions resserre sa partie propre au projet.
+[budgets]
+"AGENTS.md" = { max_bytes = 16000 }
+"memory/canonical.md" = { max_bytes = 16000 }
+"memory/active.md" = { max_bytes = 1600 }
+"memory/directives.md" = { max_bytes = 24000 }
+"memory/backlog/*.md" = { max_bytes = 8000 }
+"memory/journal/*.md" = { max_bytes = 80000 }
+"memory/decisions/*.md" = { max_bytes = 10000 }
+"memory/requests/*.md" = { max_bytes = 12000 }
+".claude/skills/*/SKILL.md" = { max_bytes = 10000 }
+
+[staleness]
+# Un chantier actif inchangé depuis plus longtemps est signalé (avertissement).
+active_days = 7
+
+[startup]
+# Ce qu'imprime le hook de démarrage (l'état, le chantier actif, les consignes
+# de l'humain par leur ligne de résumé, les faits par leur titre, les dix
+# dernières décisions), en octets UTF-8 au plus. Claude Code remet entière à
+# l'agent la sortie d'un hook jusqu'à 10 000 caractères, et au-delà un aperçu
+# de 2 000 seulement : 500 octets de marge. Chaque partie en a sa part : un
+# quart pour l'état, 18 % pour le chantier actif (son budget ci-dessus y
+# tient), un quart pour les consignes, 20 % pour les faits, 12 % pour les
+# décisions. Une partie au-delà de ce qui lui revient
+# perd des lignes entières (l'état, d'abord ce qui se relit ailleurs, jamais
+# ce qui demande d'agir avant ; les autres, depuis leur fin), et une dernière
+# ligne dit ce qui manque et où le lire.
+max_bytes = 9500
+
+[verify]
+# Le seuil, en secondes écoulées, du total des étapes rapides de l'adaptateur
+# (`verify --fast`, la fin de tour, le push) : au-delà, un avertissement,
+# jamais un échec, nomme la plus longue au bout du passage qui les lance
+# toutes (le push le dit sur sa sortie et passe ; la fin de tour, sans
+# bloquer, le dit à l'humain), puis dans l'état, tant que le dernier passage
+# complet le dépasse. Au-delà de cinq minutes d'attente, un sous-agent perd
+# le cache de sa conversation. La durée dépend de la machine : la CI
+# l'imprime, sans seuil.
+fast_max_seconds = 300
+
+[batches]
+# Le nombre de tâches qu'un lot ouvert peut encore attendre : au-delà, l'état
+# et le rappel de fin de tour avertissent, sans rien refuser, qu'il ne se
+# mène pas en une session ; le couper en lots, ou en faire un jalon et
+# former ses lots dessous. Baisser le seuil est libre.
+max_tasks = 9
+
+[direction_review]
+# Le nombre de lots clos depuis la dernière revue de cap à partir duquel
+# l'état la dit due : un relecteur sans contexte juge alors si le projet va
+# vers son but (le skill `socle-direction-review`). Baisser le rythme est
+# libre ; le relever demande l'accord de l'humain.
+every_batches = 5
+
+[sessions]
+# Le fuseau de l'humain, un nom IANA : l'heure du nom des sessions cloud s'y
+# lit (`socle session-title`). Absent, celui de la machine, UTC dans une
+# session cloud. Le régler est libre.
+# timezone = "Europe/Paris"
+
+[references]
+# Fichiers où chaque identifiant, lien et chemin cité doit exister.
+scan = ["**/*.md"]
+exclude = []
+# Les autres dépôts cités sous la forme `depot:chemin` qu'aucune adresse du
+# projet ne lie (un dépôt lié est connu sans réglage) ; un dépôt inconnu est
+# signalé. En ajouter un est un assouplissement : une décision humaine.
+repos = []
+
+[branches]
+# Les branches jetables, par le début de leur nom (lettres, chiffres, `.`,
+# `_`, `-` et `/` ; un préfixe qui a un autre caractère est ignoré) : des
+# prototypes qu'on ne fusionne pas. La CI du socle ne les juge pas aux
+# envois, et les références mortes d'un fichier qu'elles ajoutent n'y sont
+# qu'un avertissement ; une pull request qui en part les juge en entier. En
+# ajouter un assouplit : une décision humaine. En changer : relancer
+# l'installeur, qui régénère la CI.
+disposable = ["proto/"]
+
+[thirdparty]
+# Les fichiers d'un outil tiers installé dans le projet (ses skills, ses
+# scripts) : aucun contrôle ne les juge, ni ses mises à jour. Un motif qui
+# couvrirait un fichier du socle, de la mémoire ou de la politique est
+# refusé. En ajouter un assouplit : une décision humaine.
+paths = []
+
+[tooling]
+# Tout fichier qui correspond doit être nommé dans un document.
+paths = [".socle/git-hooks/*", ".github/workflows/*.yml", ".claude/settings.json"]
+
+# Correspondance code ↔ doc : si un chemin de `code` change, un chemin de
+# `docs` change aussi, ou un commit porte `Dispense-doc: <raison>`.
+# [[docmap]]
+# code = ["src/parser/**"]
+# docs = ["docs/parser.md"]
+
+# Valeurs citées dans la doc, liées à leur source. Dans la doc :
+# <!-- valeur:nom -->42<!-- /valeur -->
+# [[values]]
+# name = "nom"
+# file = "src/config.rs"
+# regex = 'MAX_RETRIES: u32 = (\d+)'
+
+[nocopy]
+# Un paragraphe d'au moins ce nombre de caractères présent dans deux fichiers
+# est une copie refusée.
+min_chars = 200
+exclude = []
+
+[requests]
+# Motifs d'identifiants internes qu'une demande doit décrire en clair, en plus
+# des identifiants de mémoire, des SHA et des numéros de PR (ex. codes de
+# chantier `A13`).
+internal_id_patterns = []
+
+[tests]
+# Un changement de ces fichiers qui nomme un test justifie qu'on change ses
+# valeurs attendues (changement de spécification).
+spec_paths = ["memory/decisions/**"]
+# Les fichiers de cas : des données où des tests lisent leurs résultats
+# attendus. Ajouter un cas est libre ; changer ou retirer un cas existant
+# exige une demande validée qui cite le fichier (politique, point 2).
+# case_paths = ["docs/specs/*.cas.json"]
+
+[specs]
+# Les spécifications du projet : l'état signale à l'humain celle qu'aucune
+# demande ne lui a soumise.
+# paths = ["docs/specs/*.md"]
+
+[mutation.caps]
+# Plafond de mutants survivants par module, avec sa raison quand il n'est pas
+# nul. Mesuré, jamais estimé : un module pas encore balayé y entre « à
+# mesurer » (`pending = true`, posé par l'installeur pour le code qui existe
+# déjà), et `socle mutation-run --record` écrit sa valeur (le balayage
+# hebdomadaire l'imprime, à recopier) ;
+# un plafond non nul écrit sans sa raison de mesure assouplit le cliquet.
+# "src/lib.rs" = { max = 0 }

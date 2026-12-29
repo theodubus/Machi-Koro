@@ -1,0 +1,54 @@
+# Posé par l'installeur du socle (fichier protégé) : ne pas le modifier à la
+# main, relancer l'installeur.
+#
+# La moitié privée de la CI d'un projet à copie publique (`[public_copy]` de
+# la politique) : les contrôles du socle, puis le code seul, poussé dans le
+# dépôt public où tournent les étapes de l'adaptateur et l'auto-test. Un seul
+# travail, au push seulement : GitHub compte les minutes d'un dépôt privé, et
+# arrondit chaque travail à la minute du dessus.
+name: Socle
+
+on:
+  push:
+@@ENVOIS@@
+# Un push plus récent annule les exécutions du précédent, sur la même branche.
+# Sur la branche par défaut, chaque commit a son propre groupe : aucune
+# exécution n'y est annulée, même en attente.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  socle:
+    name: Socle — contrôles, copie publique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Tout l'historique : les contrôles comparent à la base et vérifient
+          # que chaque commit cité existe.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # La suite du projet (`socle roadmap`) dans le résumé de l'exécution,
+      # lisible sur GitHub sans agent. Elle informe : son échec ne fait pas
+      # échouer la CI.
+      - name: Suite du projet
+        continue-on-error: true
+        run: python3 .socle/socle roadmap --format markdown >> "$GITHUB_STEP_SUMMARY"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        env:
+          # Sur la branche par défaut, ce que le push apporte ; ailleurs,
+          # toute la branche, comme une pull request la jugerait.
+          BASE: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.before || '' }}
+          GH_TOKEN: ${{ github.token }}
+          # La clé qui n'ouvre que le dépôt public.
+          SOCLE_PUBLIC_COPY_KEY: ${{ secrets.SOCLE_PUBLIC_COPY_KEY }}
+        run: python3 .socle/socle ci --copy --base "$BASE"

@@ -1,0 +1,58 @@
+# Written by the socle's installer (protected file): do not edit it by
+# hand, run the installer again.
+#
+# Only the CI cannot be bypassed (principle 3): it runs every capability of
+# the adapter, every check against the base of the pull request, and the
+# socle's self-test by defect injection when the engine changed, and on the
+# default branch.
+#
+# A work branch is judged by its pull request, once per push: on a push, only
+# the default branch and a tag are. GitHub does not allow an expression under
+# `branches`: the default branch has its name there, which the installer sets
+# again when it changes.
+name: Socle
+
+on:
+  push:
+@@ENVOIS@@  pull_request:
+
+# A more recent push cancels the runs of the previous one, on the same branch
+# or the same pull request. On the default branch, each commit has its own
+# group: no run is cancelled there, not even a pending one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # `mutation.vivante` reads the state of the scheduled sweep and its last
+  # run.
+  actions: read
+
+jobs:
+  socle:
+    name: Socle — verify, checks, self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The whole history: the checks compare with the base and verify
+          # that every cited commit exists.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # The project's roadmap (`socle roadmap`) in the run's summary, readable
+      # on GitHub without an agent. It informs: its failure does not fail the
+      # CI.
+      - name: Project roadmap
+        continue-on-error: true
+        run: python3 .socle/socle roadmap --format markdown >> "$GITHUB_STEP_SUMMARY"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .socle/socle ci --base "$BASE"

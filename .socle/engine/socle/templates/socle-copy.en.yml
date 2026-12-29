@@ -1,0 +1,41 @@
+# Written by the socle with each copy: do not edit it here, the next one
+# would replace it.
+#
+# This repository is the public copy of the code of a project developed
+# elsewhere. Each `ci/…` branch carries a state of the code to test; its
+# verdict and the end of its log go to a `green/…` or `red/…` branch, which
+# the project reads.
+name: Socle
+
+on:
+  push:
+    branches: ["ci/**"]
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  # The verdict is pushed to a branch of this repository.
+  contents: write
+
+jobs:
+  socle:
+    name: Socle — adapter steps, self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        shell: bash
+        run: python3 .socle/socle public-copy run --language en 2>&1 | tee "$RUNNER_TEMP/socle.log"
+
+      - name: Verdict
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: python3 .socle/socle public-copy report --language en --status "$STATUS"
