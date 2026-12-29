@@ -70,3 +70,28 @@ visuels sont référencés en `../assets/...`.
 L'audit d'août 2026 relevait 12 établissements sur les 13 annoncés par le
 livret, la Startup manquant. Elle a été écrite depuis : 3 violets, 6 verts,
 2 bleus et 2 rouges, soit 13.
+
+## F-0009 — Le projet est en C++23, ses tests sous CTest et doctest
+
+> statut : validé · validation : D-0001 · preuve : fichier:.socle/adapter.toml · date : 2026-12-29
+
+L'adaptateur posé à l'installation fait foi : CTest lance les tests, doctest
+les écrit, un fichier de `tests/` donne un exécutable et un test CTest du même
+nom. Le raisonnement est dans ADR-0001. L'adaptateur est un fichier protégé :
+le changer demande l'accord de Théo.
+
+## F-0010 — La politique d'autonomie par défaut vaut telle quelle
+
+> statut : validé · validation : D-0001 · preuve : fichier:.socle/policy.toml · date : 2026-12-29
+
+Les huit points du cadrage, sans modification. Assouplir un garde-fou,
+supprimer un test, changer une valeur attendue et toute action irréversible
+demandent une demande validée ; le reste, l'agent le décide et l'écrit.
+
+## F-0011 — Le travail se livre par une branche de développement, une seule pull request à la fois
+
+> statut : validé · validation : D-0001 · preuve : fichier:memory/requests/D-0001-questions-de-depart.md · date : 2026-12-29
+
+Chaque lot fini s'ajoute à la pull request ouverte, que Théo fusionne quand il
+veut ; la branche repart alors de la branche par défaut. Pas une pull request
+par tâche.
