@@ -1,7 +1,7 @@
 <!-- socle: couche=backlog zone=publique -->
 # B-0006 — Un bloc run: multiligne joint ses lignes par ; et casse une continuation \
 
-> statut : ouvert · origine : J-2026-12-29-D · pour : socle · lu : backlog@4d52b563
+> statut : fait · origine : J-2026-12-29-D · pour : socle · lu : backlog@4d52b563 · ref : ce commit
 
 `verification._commandes_ci()` lit les étapes `ci_setup` d'un adaptateur et
 joint les lignes d'un bloc `run: |` par ` ; ` pour en faire une commande unique,
@@ -56,4 +56,4 @@ Vu avec le socle 0.7.0.
 
 ## Satisfait quand
 
-- [ ] l'humain a envoyé l'issue
+- [x] l'humain a envoyé l'issue

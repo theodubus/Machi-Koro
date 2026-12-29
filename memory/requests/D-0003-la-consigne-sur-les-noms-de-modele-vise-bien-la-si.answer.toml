@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0003-la-consigne-sur-les-noms-de-modele-vise-bien-la-si.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-29"
+canal = "conversation"
+citation = "Et ok pour la consigne sur les modèles"
+empreinte = "sha256:30d443722a4eecd2e1784bd0c6ecb06166a40a6d1bcb9133f2eb1b13b6b344dc"
