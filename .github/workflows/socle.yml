@@ -52,11 +52,13 @@ jobs:
       - name: Suite du projet
         continue-on-error: true
         run: python3 .socle/socle roadmap --format markdown >> "$GITHUB_STEP_SUMMARY"
+      # Sur une seule ligne, et c'est voulu : le hook de demarrage d'une
+      # session joint les lignes d'un bloc `run:` par un point-virgule, ce qui
+      # couperait une continuation `\` en deux commandes (B-0006).
       - name: CMake, Ninja et Qt6
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build qt6-base-dev qt6-multimedia-dev libgl1-mesa-dev
+          sudo apt-get install -y --no-install-recommends cmake ninja-build qt6-base-dev qt6-multimedia-dev libgl1-mesa-dev
       - name: Configurer
         run: cmake -S . -B build -G Ninja
       - name: Socle

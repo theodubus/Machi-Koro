@@ -33,11 +33,13 @@ sources = ["**/*.cpp", "**/*.h", "**/*.hpp", "CMakeLists.txt"]
 # Qt6 vient des paquets d'Ubuntu : l'installateur officiel demanderait un
 # compte, et le jeu n'emploie que Core, Gui, Widgets et Multimedia.
 ci_setup = """
+      # Sur une seule ligne, et c'est voulu : le hook de demarrage d'une
+      # session joint les lignes d'un bloc `run:` par un point-virgule, ce qui
+      # couperait une continuation `\\` en deux commandes (B-0006).
       - name: CMake, Ninja et Qt6
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \\
-            cmake ninja-build qt6-base-dev qt6-multimedia-dev libgl1-mesa-dev
+          sudo apt-get install -y --no-install-recommends cmake ninja-build qt6-base-dev qt6-multimedia-dev libgl1-mesa-dev
       - name: Configurer
         run: cmake -S . -B build -G Ninja
 """
