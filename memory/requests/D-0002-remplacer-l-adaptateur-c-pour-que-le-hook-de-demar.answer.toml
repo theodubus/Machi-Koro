@@ -1,0 +1,10 @@
+# Réponse humaine donnée dans la conversation, consignée par l'agent avec
+# le texte exact de l'humain (`citation`). Relue avec le diff.
+# Elle porte sur le texte exact de D-0002-remplacer-l-adaptateur-c-pour-que-le-hook-de-demar.md, dont l'empreinte suit.
+reponse = "valider"
+texte = ""
+par = "Théo"
+date = "2026-12-29"
+canal = "conversation"
+citation = "Valider D0002"
+empreinte = "sha256:389ce8844e58e35d60c30c2afb4784205a163f367203327845afcac522493a97"

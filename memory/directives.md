@@ -26,3 +26,14 @@ et tout fichier versionné. Les réponses en conversation n'en font pas partie.
 
 Dit après plusieurs erreurs nées d'une supposition présentée comme un fait.
 Ce qui n'est pas mesuré se mesure, ou se demande ; ce qui reste supposé le dit.
+
+## C-0003 — Les commits, la documentation et la mémoire s'écrivent en français
+
+> statut : en vigueur · source : J-2026-12-29-E · date : 2026-12-29
+
+> « Écris les commits, la documentation et la mémoire en français »
+
+Dictée après que l'agent eut signalé n'avoir aucune phrase exacte de Théo sur
+la langue du projet, la ligne de AGENTS.md n'étant qu'une convention écrite
+dans le dépôt. Elle ne dit rien des réponses en conversation, qui suivent la
+langue de Théo.
