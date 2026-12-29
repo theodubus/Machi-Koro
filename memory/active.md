@@ -20,6 +20,7 @@ Le travail sur le jeu lui-même reprendra quand Théo le voudra.
 1. **B-0001 passe devant tout le reste** du backlog, qui est écrit sans savoir
    ce qu'une partie jouée révélerait.
 2. Ensuite, selon ce qu'elle aura montré : B-0002 (lisibilité à six joueurs),
-   B-0003 (tests sur le modèle), B-0004 (architecture), B-0005 (UML).
+   B-0003 (tests sur le modèle), B-0004 (architecture), B-0005 (UML),
+   B-0007 (le harnais de parties automatiques, à mettre dans le dépôt).
 3. Au réveil, mettre à jour le socle : la 0.7.1 est sortie, des corrections
    seulement (skill `socle-update`).
