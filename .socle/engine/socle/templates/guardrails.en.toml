@@ -1,0 +1,150 @@
+# Guardrails — thresholds and coverage of the checks.
+#
+# A ratchet: tightening is free (lowering a budget, adding a mapping, a lower
+# mutation cap); any loosening compared with the base fails the CI as long as
+# no approved request cites the loosened key (policy, rule 1).
+
+[memory]
+# Code changed and the memory did not: the end of turn is refused.
+require_update_on_code_change = true
+# Code paths in addition to the adapter's `sources`.
+code = []
+
+# Size caps, in bytes, per path pattern. Each memory layer and the
+# instructions file have one. Beyond it, a layer is archived into the
+# journal; the instructions file tightens the project's own part.
+[budgets]
+"AGENTS.md" = { max_bytes = 16000 }
+"memory/canonical.md" = { max_bytes = 16000 }
+"memory/active.md" = { max_bytes = 1600 }
+"memory/directives.md" = { max_bytes = 24000 }
+"memory/backlog/*.md" = { max_bytes = 8000 }
+"memory/journal/*.md" = { max_bytes = 80000 }
+"memory/decisions/*.md" = { max_bytes = 10000 }
+"memory/requests/*.md" = { max_bytes = 12000 }
+".claude/skills/*/SKILL.md" = { max_bytes = 10000 }
+
+[staleness]
+# An active work unchanged for longer is reported (warning).
+active_days = 7
+
+[startup]
+# What the start-up hook prints (the state, the active work, the human's
+# directives by their summary line, the facts by their title, the last ten
+# decisions), in UTF-8 bytes at most. Claude Code hands a hook's output whole
+# to the agent up to 10,000 characters, and beyond that only a
+# 2,000-character preview: 500 bytes of margin. Each part has its share: a
+# quarter for the state, 18% for the active work (its budget above fits in
+# it), a quarter for the directives, 20% for the facts, 12% for the
+# decisions. A part beyond what is due to it loses
+# whole lines (the state first what can be read elsewhere, never what calls
+# for action before it; the others from their end), and a last line says what
+# is missing and where to read it.
+max_bytes = 9500
+
+[verify]
+# The threshold, in elapsed seconds, of the total of the adapter's fast steps
+# (`verify --fast`, the end of turn, the push): beyond it, a warning, never a
+# failure, names the longest one at the end of the run that runs them all
+# (the push says it on its output and goes through; the end of turn, without
+# blocking, tells the human), then in the state, as long as the last
+# complete run exceeds it. Beyond five minutes of waiting, a sub-agent loses
+# the cache of its conversation. The duration depends on the machine: the CI
+# prints it, without a threshold.
+fast_max_seconds = 300
+
+[batches]
+# The number of tasks an open batch may still wait for: beyond it, the state
+# and the end-of-turn reminder warn, without refusing anything, that it does
+# not fit in one session; cut it into batches, or make it a milestone with
+# its batches under it. Lowering the threshold is free.
+max_tasks = 9
+
+[direction_review]
+# The number of batches closed since the last direction review from which the
+# state says it is due: a reviewer without context then judges whether the
+# project is heading for its goal (the `socle-direction-review` skill).
+# Lowering the rhythm is free; raising it needs the human's approval.
+every_batches = 5
+
+[sessions]
+# The human's time zone, an IANA name: the time in the name of cloud sessions
+# is read in it (`socle session-title`). Absent, the machine's, UTC in a
+# cloud session. Setting it is free.
+# timezone = "Europe/Paris"
+
+[references]
+# Files where each cited identifier, link and path must exist.
+scan = ["**/*.md"]
+exclude = []
+# The other repositories cited as `repo:path` that no address of the project
+# links (a linked repository is known without a setting); an unknown
+# repository is reported. Adding one is a loosening: a human decision.
+repos = []
+
+[branches]
+# Disposable branches, by the start of their name (letters, digits, `.`, `_`,
+# `-` and `/`; a prefix with another character is ignored): prototypes that
+# are not merged. The socle's CI does not judge them on push, and the dead
+# references of a file they add are only a warning there; a pull request from
+# one judges it whole. Adding one relaxes: a human decision. Changing them:
+# run the installer again, which regenerates the CI.
+disposable = ["proto/"]
+
+[thirdparty]
+# The files of a third-party tool installed in the project (its skills, its
+# scripts): no check judges them, nor their updates. A pattern that would
+# cover a file of the socle, of the memory or of the policy is refused.
+# Adding one relaxes: a human decision.
+paths = []
+
+[tooling]
+# Every matching file must be named in a document.
+paths = [".socle/git-hooks/*", ".github/workflows/*.yml", ".claude/settings.json"]
+
+# Code ↔ doc mapping: if a path of `code` changes, a path of `docs` changes
+# too, or a commit carries `Waive-doc: <reason>`.
+# [[docmap]]
+# code = ["src/parser/**"]
+# docs = ["docs/parser.md"]
+
+# Values cited in the doc, tied to their source. In the doc:
+# <!-- valeur:name -->42<!-- /valeur -->
+# [[values]]
+# name = "name"
+# file = "src/config.rs"
+# regex = 'MAX_RETRIES: u32 = (\d+)'
+
+[nocopy]
+# A paragraph of at least this many characters present in two files is a
+# refused copy.
+min_chars = 200
+exclude = []
+
+[requests]
+# Patterns of internal identifiers a request must describe in plain words, in
+# addition to memory identifiers, SHAs and PR numbers (e.g. work codes `A13`).
+internal_id_patterns = []
+
+[tests]
+# A change to these files that names a test justifies changing its expected
+# values (a change of specification).
+spec_paths = ["memory/decisions/**"]
+# The case files: data where tests read their expected results. Adding a
+# case is free; changing or removing an existing case requires an approved
+# request that cites the file (policy, rule 2).
+# case_paths = ["docs/specs/*.cas.json"]
+
+[specs]
+# The project's specifications: the state tells the human about any that no
+# request has submitted to them.
+# paths = ["docs/specs/*.md"]
+
+[mutation.caps]
+# Cap on surviving mutants per module, with its reason when it is not zero.
+# Measured, never estimated: a module not yet swept enters it "to measure"
+# (`pending = true`, set by the installer for code that already exists), and
+# `socle mutation-run --record` writes its value (the weekly sweep prints it,
+# to copy over);
+# a non-zero cap written without its measurement reason loosens the ratchet.
+# "src/lib.rs" = { max = 0 }

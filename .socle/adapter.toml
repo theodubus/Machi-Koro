@@ -1,0 +1,119 @@
+# Adaptateur propre au projet : C++23, CMake et Ninja, tests sous doctest et
+# CTest, Qt6 pour l'interface.
+#
+# C++ ne fait pas partie des langages que le socle reconnait seul. Cet
+# adaptateur lui dit les deux gestes qu'il ne peut pas deviner : lancer les
+# tests, et reconnaitre un test dans un fichier.
+#
+# Les choix, et ce qui les justifie :
+#
+#   - **CTest** lance les tests. Le projet est deja sous CMake ; CTest sait
+#     rejouer un test seul par son nom, ce dont le socle a besoin pour prouver
+#     qu'un correctif attrape son bogue.
+#   - **doctest** (2.4.12, MIT) les ecrit. Un en-tete unique, versionne dans
+#     `tests/doctest.h`, pour que la compilation ne depende pas du reseau.
+#     `TEST_CASE("...")` se reconnait sans ambiguite, et `CHECK` comme
+#     `REQUIRE` sont des assertions que le contrôle des tests creux voit.
+#   - **Un fichier de tests, un executable, un test CTest du meme nom.** Le
+#     rejeu d'un correctif relance le test du fichier qu'il ajoute : il lui
+#     faut ce nom-la. `CMakeLists.txt` balaie `tests/*.cpp` a la
+#     configuration, et `CONFIGURE_DEPENDS` fait reconfigurer quand un fichier
+#     parait.
+#   - **La mutation est absente.** Le moteur du socle sait lire sept outils de
+#     mutation, aucun pour C++. Ce qui la remplace est plus ancien que le
+#     socle : la batterie de parties jouees par l'IA sous AddressSanitizer et
+#     UndefinedBehaviorSanitizer.
+
+language = "cpp"
+name = "C++ (CMake, CTest, doctest)"
+maintained = false
+sources = ["**/*.cpp", "**/*.h", "**/*.hpp", "CMakeLists.txt"]
+
+# Etapes ajoutees au workflow de CI avant le socle (indentation YAML de six).
+# Qt6 vient des paquets d'Ubuntu : l'installateur officiel demanderait un
+# compte, et le jeu n'emploie que Core, Gui, Widgets et Multimedia.
+ci_setup = """
+      - name: CMake, Ninja et Qt6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \\
+            cmake ninja-build qt6-base-dev qt6-multimedia-dev libgl1-mesa-dev
+      - name: Configurer
+        run: cmake -S . -B build -G Ninja
+"""
+
+[capabilities.format]
+absent = "le projet n'a pas de fichier clang-format, et en poser un reecrirait les soixante-deux sources d'un coup"
+replacement = "relecture du diff, et la capacite `build`, qui compile sous -Wall -Wextra"
+
+[capabilities.lint]
+absent = "aucun outil d'analyse statique installe ; clang-tidy demanderait une base de compilation et plusieurs minutes par passage"
+replacement = "capacite `build` : le compilateur et ses avertissements"
+
+[capabilities.build]
+# Reconfigurer avant de construire : un fichier ajoute dans `tests/` ne
+# paraitrait pas sans cela, CMake balayant le dossier a la configuration.
+command = "cmake -S . -B build -G Ninja && cmake --build build"
+fast = true
+
+[capabilities.tests]
+command = "ctest --test-dir build --output-on-failure"
+fast = true
+# Sans aucun test enregistre, CTest rend 8 et le dit : un avertissement, pas
+# un echec.
+no_tests = "(?m)No tests were found|Unable to find executable"
+
+[capabilities.mutation]
+absent = "le moteur du socle lit sept outils de mutation, aucun pour C++ ; en poser un demanderait d'apprendre son rapport au moteur"
+replacement = "la batterie de parties jouees par l'IA sous AddressSanitizer et UndefinedBehaviorSanitizer, et l'outil `verifier_cartes`, enregistre comme test"
+
+[capabilities.coverage]
+absent = "signal secondaire, jamais un garde-fou"
+replacement = "capacite `mutation`, ou son remplacement"
+
+[capabilities.regression]
+# Un test rejoue sur le commit parent : le test CTest du nom de son fichier.
+# `-R` prend une expression reguliere, d'ou la barre verticale pour en joindre
+# plusieurs, et les ancres pour qu'un nom n'en attrape pas un autre.
+command = "cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure -R {test_args}"
+test_arg = "^{stem}$"
+test_arg_separator = "|"
+test_paths = ["tests/**/*.cpp"]
+# Ce qui, dans la sortie, dit que le test ne s'est pas charge sur le parent
+# (une compilation cassee, un en-tete disparu) : il y echoue pour une autre
+# raison que le defaut corrige.
+load_error = "(?m)error:|No tests were found|Unable to find executable|FAILED:"
+
+[code]
+# Le code dont une fonction publique, ajoutee ou modifiee, doit etre nommee par
+# un test. `main.cpp` n'ouvre que la fenetre, et `tests/doctest.h` est un
+# en-tete tiers.
+paths = ["**/*.cpp", "**/*.h", "**/*.hpp"]
+exclude = ["tests/**", "main.cpp", "build/**", "cmake-build-*/**"]
+# En C++, « prive » ne se lit pas sur la ligne d'une definition : la section
+# `private:` est ailleurs dans la classe. Seul le `static` de portee fichier se
+# reconnait ainsi -- une fonction qui ne sort pas de son unite de compilation.
+private = '^\s*static\s+(?!.*\bclass\b)'
+
+[tests]
+paths = ["tests/**/*.cpp"]
+exclude = ["tests/doctest.h"]
+# Un cas de test doctest. Son nom est la chaine qui le titre : c'est aussi ce
+# que `--test-case=` prend.
+function = '^\s*(?:DOCTEST_)?(?:TEST_CASE|SUBCASE|SCENARIO)\s*\(\s*"([^"]*)"'
+marker_line = '^\s*(?:DOCTEST_)?(?:TEST_CASE|SCENARIO)\s*\('
+block = "braces"
+comment = '^\s*//'
+line_comment = '//.*$'
+block_comment = '''/\*[\s\S]*?\*/'''
+strings = '''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*\''''
+assertion = '\b(?:CHECK|REQUIRE|WARN)(?:_FALSE|_THROWS(?:_AS|_WITH|_WITH_AS)?|_NOTHROW|_EQ|_NE|_GT|_LT|_GE|_LE|_UNARY|_UNARY_FALSE)?\s*\(|\bFAIL\s*\(|\bFAIL_CHECK\s*\('
+# doctest desactive un cas par le decorateur `* doctest::skip()`. Il ne prend
+# pas de raison : elle s'ecrit dans `doctest::description("...")`, a cote.
+ignore = '\bdoctest::skip\s*\('
+ignore_reason = '''\bdoctest::description\s*\(\s*"[^"]{3,}'''
+tautology = [
+  '\b(?:CHECK|REQUIRE)\s*\(\s*(\S+(?:\([^()]*\))?)\s*==\s*\1\s*\)',
+  '\b(?:CHECK|REQUIRE)\s*\(\s*true\s*\)',
+  '\b(?:CHECK|REQUIRE)_(?:EQ|UNARY)\s*\(\s*([^,]+?)\s*,\s*\1\s*\)',
+]

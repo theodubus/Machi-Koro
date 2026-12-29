@@ -1,0 +1,54 @@
+# Written by the socle's installer (protected file): do not edit it by
+# hand, run the installer again.
+#
+# The private half of the CI of a project with a public copy (`[public_copy]`
+# in the policy): the socle's checks, then the code alone, pushed to the
+# public repository where the adapter's steps and the self-test run. A single
+# job, on push only: GitHub counts the minutes of a private repository, and
+# rounds each job up to the next minute.
+name: Socle
+
+on:
+  push:
+@@ENVOIS@@
+# A more recent push cancels the runs of the previous one, on the same branch.
+# On the default branch, each commit has its own group: no run is cancelled
+# there, not even a pending one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  socle:
+    name: Socle — checks, public copy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The whole history: the checks compare with the base and verify
+          # that every cited commit exists.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # The project's roadmap (`socle roadmap`) in the run's summary, readable
+      # on GitHub without an agent. It informs: its failure does not fail the
+      # CI.
+      - name: Project roadmap
+        continue-on-error: true
+        run: python3 .socle/socle roadmap --format markdown >> "$GITHUB_STEP_SUMMARY"
+@@ETAPES_ADAPTATEUR@@
+      - name: Socle
+        env:
+          # On the default branch, what the push brings; elsewhere, the whole
+          # branch, as a pull request would judge it.
+          BASE: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.before || '' }}
+          GH_TOKEN: ${{ github.token }}
+          # The key that opens the public repository only.
+          SOCLE_PUBLIC_COPY_KEY: ${{ secrets.SOCLE_PUBLIC_COPY_KEY }}
+        run: python3 .socle/socle ci --copy --base "$BASE"

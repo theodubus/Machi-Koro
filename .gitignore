@@ -65,3 +65,10 @@ com_crashlytics_export_strings.xml
 crashlytics.properties
 crashlytics-build.properties
 fabric.properties
+
+# Trace locale des hooks du socle (voir AGENTS.md)
+/.socle/trace/
+__pycache__/
+
+# Les worktrees des sous-agents de Claude Code
+/.claude/worktrees/

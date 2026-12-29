@@ -182,14 +182,20 @@ set(MACHI_KORO_SOURCES
         vue/VuePlateau.cpp
         vue/VuePlateau.h)
 
-add_executable(Machi_Koro main.cpp ${MACHI_KORO_SOURCES})
+# Le jeu est une bibliotheque, et main.cpp ne fait que la lancer. Sans cela,
+# chaque executable qui a besoin du modele -- l'outil de verification, chaque
+# fichier de tests -- recompilerait les soixante-deux sources pour lui seul.
+add_library(machi_koro_lib STATIC ${MACHI_KORO_SOURCES})
 
-target_link_libraries(Machi_Koro
+target_link_libraries(machi_koro_lib PUBLIC
         Qt::Core
         Qt::Gui
         Qt::Widgets
         Qt::Multimedia
         )
+
+add_executable(Machi_Koro main.cpp)
+target_link_libraries(Machi_Koro PRIVATE machi_koro_lib)
 
 
 # Verification des donnees de cartes.
@@ -203,18 +209,47 @@ target_link_libraries(Machi_Koro
 #   cd build && ./verifier_cartes
 #
 # Doit etre lance depuis un sous-repertoire du depot, comme le jeu, pour que les
-# chemins ../assets/... se resolvent.
-add_executable(verifier_cartes EXCLUDE_FROM_ALL
+# chemins ../assets/... se resolvent. CTest s'en charge plus bas.
+add_executable(verifier_cartes
         outils/verifier_cartes.cpp
-        cartes/donnees_cartes.h
-        ${MACHI_KORO_SOURCES})
+        cartes/donnees_cartes.h)
 
-target_link_libraries(verifier_cartes
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        Qt::Multimedia
-        )
+target_link_libraries(verifier_cartes PRIVATE machi_koro_lib)
+
+
+# ----------------------------------------------------------------- les tests
+#
+# Un fichier de `tests/` donne un executable et un test CTest du meme nom : le
+# socle rejoue un correctif en relancant le test de son fichier, et il lui faut
+# ce nom-la. doctest est un en-tete unique, versionne dans `tests/`, pour que la
+# compilation ne depende pas du reseau.
+#
+#   ctest --test-dir build --output-on-failure
+#
+# Les tests tournent depuis `build/`, un sous-repertoire direct de la racine :
+# les visuels sont references en `../assets/...`. Le greffon `offscreen` leur
+# evite d'avoir besoin d'un ecran.
+enable_testing()
+
+file(GLOB MACHI_KORO_TESTS CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/*.cpp")
+foreach (fichier ${MACHI_KORO_TESTS})
+    get_filename_component(nom "${fichier}" NAME_WE)
+    add_executable(${nom} "${fichier}")
+    target_include_directories(${nom} PRIVATE "${CMAKE_SOURCE_DIR}/tests")
+    target_link_libraries(${nom} PRIVATE machi_koro_lib)
+    add_test(NAME ${nom} COMMAND ${nom})
+    set_tests_properties(${nom} PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endforeach ()
+
+# L'outil de verification des cartes est lui aussi un test : il compare les
+# trente-neuf batiments et les huit monuments a leur table de reference, et rend
+# 1 des qu'un champ s'en ecarte.
+add_test(NAME verifier_cartes COMMAND verifier_cartes)
+set_tests_properties(verifier_cartes PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 
 if (WIN32)
